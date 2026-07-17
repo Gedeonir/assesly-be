@@ -9,7 +9,7 @@ const errorHandler = require("./middlewares/errorHandlingMiddleware");
 const studentRoutes = require("./routes/studentRoutes");
 const teacherRoutes = require("./routes/teacherRoutes");
 const assessmentRoutes = require("./routes/assesmentRoutes");
-
+const resultRoutes=require("./routes/resultRoutes");
 dotenv.config();
 connectDB();
 
@@ -28,6 +28,7 @@ app.use("/api/students", studentRoutes);
 app.use("/api/teachers", teacherRoutes);
 app.use("/api/assessments", assessmentRoutes);
 app.use("/api/classes", require("./routes/classRoutes"));
+app.use("/api/results", resultRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
