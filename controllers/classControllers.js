@@ -1,62 +1,61 @@
-const Class=require('../models/Class');
+const Class = require("../models/Class");
+const asyncHandler = require("express-async-handler");
+const Student = require("../models/Student");
 
 // Create a new class
-exports.createClass = async (req, res) => {
+exports.createClass = asyncHandler(async (req, res) => {
   try {
-
     const classData = await Class.findOne({ className: req.body.className });
-    if(classData){
+    if (classData) {
       return res.status(400).json({ message: "Class already exists" });
     }
 
     const newClass = await Class.create({
-        ...req.body,
+      ...req.body,
     });
     res.status(201).json(newClass);
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: error.message });
   }
-};
+});
 
 // Get all classes
-exports.getClasses = async (req, res) => {
+exports.getClasses = asyncHandler(async (req, res) => {
   try {
     const classes = await Class.find();
     res.json(classes);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
-};
+});
 
 // Get a single class by ID
-exports.getClass = async (req, res) => {
-  try {    const classData = await Class.findById(req.params.id);
-    if (!classData) return res.status(404).json({ message: "Class not found" });
-    res.json(classData);
-  }
-    catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-};
-
-// Update class
-exports.updateClass = async (req, res) => {
+exports.getClass = asyncHandler(async (req, res) => {
   try {
-    const classData = await Class.findByIdAndUpdate(
-        req.params.id,
-        req.body,
-        { new: true }
-    );
+    const classData = await Class.findById(req.params.id);
     if (!classData) return res.status(404).json({ message: "Class not found" });
     res.json(classData);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
-};
+});
+
+// Update class
+exports.updateClass = asyncHandler(async (req, res) => {
+  try {
+    const classData = await Class.findByIdAndUpdate(req.params.id, req.body, {
+      new: true,
+    });
+    if (!classData) return res.status(404).json({ message: "Class not found" });
+    res.json(classData);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
 
 // Delete class
-exports.deleteClass = async (req, res) => {
+exports.deleteClass = asyncHandler(async (req, res) => {
   try {
     const classData = await Class.findByIdAndDelete(req.params.id);
     if (!classData) return res.status(404).json({ message: "Class not found" });
@@ -64,4 +63,51 @@ exports.deleteClass = async (req, res) => {
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
-};
+});
+
+// @desc    Add an existing student user to a class (creates their Student record)
+// @route   POST /api/classes/:id/students
+// @access  Private (teacher, admin)
+exports.addStudentToClass = asyncHandler(async (req, res) => {
+  const userID = req.params.userid;
+  const { className } = req.body;
+  try {
+    const studentExist = await Student.findOne({ user: userID });
+    if (!studentExist) {
+      return res.json({
+        message:
+          "Student record not found. Please ensure the user is registered as a student.",
+      });
+    }
+
+    studentExist.className = className;
+
+    await studentExist.save();
+    return res.json({ message: "Class assigned successfully" });
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ message: "Server error" });
+  }
+});
+
+// @desc    Remove a student from a class
+// @route   DELETE /api/classes/:id/students/:studentId
+// @access  Private (teacher, admin)
+exports.removeStudentFromClass = asyncHandler(async (req, res) => {
+  const student = await Student.findOne({
+    _id: req.params.studentId,
+    className: req.params.id,
+  });
+
+  if (!student) {
+    res.status(404);
+    throw new Error("Student not found in this class");
+  }
+
+  student.className = className;
+
+  await student.save();
+  return res.json({ message: "Class assigned successfully" });
+
+  res.json({ success: true, message: "Student removed from class" });
+});

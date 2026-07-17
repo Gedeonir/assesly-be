@@ -9,6 +9,13 @@ const generateToken = (id) => {
   });
 };
 
+function generateStudentNumber() {
+  const prefix = "ST"; // Optional prefix
+  const year = new Date().getFullYear(); // e.g., 2026
+  const randomDigits = Math.floor(1000 + Math.random() * 9000); // 4 random digits
+  return `${prefix}${year}${randomDigits}`;
+}
+
 // @desc    Register a new user (student, teacher, or admin)
 // @route   POST /api/auth/register
 // @access  Public
@@ -45,7 +52,7 @@ exports.registerUser = asyncHandler(async (req, res) => {
     await Student.create({
       user: user._id,
       className: classId,
-      enrollmentNumber,
+      enrollmentNumber: generateStudentNumber(),
     });
   }
 
