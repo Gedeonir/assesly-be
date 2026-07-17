@@ -12,7 +12,24 @@ function generateStudentNumber() {
 
 // Get student profile
 exports.getProfile = async (req, res) => {
-  res.json(req.user);
+  try {
+    const user= await User.find({ _id: req.user._id })
+      .populate({
+        path: "studentData",
+        populate: {
+          path: "className",
+          select: "name",
+        },
+      })
+      .select("name email role");
+
+    res.json({
+      user,
+    });
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ message: "Server error" });
+  }
 };
 
 // Update student profile
@@ -26,8 +43,21 @@ exports.updateProfile = async (req, res) => {
 
 // Get all assessments for student
 exports.getAssessments = async (req, res) => {
-  const assessments = await Assessment.find({ className: req.user.className });
+  const assessments = await Assessment.find({ className: req.user.className })
+    .populate("teacher")
+    .populate("class");
   res.json(assessments);
+};
+
+exports.getOneAssessment = async (req, res) => {
+  const assessment = await Assessment.findOne({
+    _id: req.params.id,
+    className: req.user.className,
+  })
+    .populate("teacher")
+    .populate("class");
+
+  res.json(assessment);
 };
 
 // Submit assessment
@@ -64,14 +94,14 @@ exports.getResults = async (req, res) => {
 
 exports.getAllStudents = async (req, res) => {
   const students = await User.find({ role: "student" })
-  .populate({
-    path: "studentData",
-    populate: {
-      path: "className",
-      select: "name",
-    },
-  })
-  .select("name email role");
+    .populate({
+      path: "studentData",
+      populate: {
+        path: "className",
+        select: "name",
+      },
+    })
+    .select("name email role");
   res.json({
     students,
   });
@@ -83,7 +113,7 @@ exports.checkIfStudentIsAssignedClass = async (req, res) => {
     .populate("className")
     .populate("user");
   res.json({
-    status:true,
+    status: true,
     studentEnrolled,
   });
 };

@@ -8,7 +8,12 @@ const teacherSchema = new mongoose.Schema(
       required: true,
     },
     subjects: [String],
-    classes: [String],
+    classes: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Class",
+      },
+    ],
   },
   { timestamps: true }
 );
