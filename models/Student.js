@@ -10,7 +10,6 @@ const studentSchema = new mongoose.Schema(
     className: {
       type: mongoose.Schema.Types.ObjectId,
       ref:"Class",
-      required: true,
     },
     enrollmentNumber: {
       type: String,

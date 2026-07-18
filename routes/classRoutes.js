@@ -6,16 +6,15 @@ const {authorizeRoles} = require("../middlewares/roleMiddleware");
 
 
 router.use(protect);
-router.use(authorizeRoles("teacher"));
 
-router.post('/', createClass);
-router.get('/', getClasses);
-router.get('/:id', getClass);
-router.put('/:id', updateClass);
-router.delete('/:id', deleteClass);
+router.post('/', authorizeRoles("admin"), createClass);
+router.get('/',authorizeRoles("teacher","admin"),getClasses);
+router.get('/:id',authorizeRoles("teacher","admin"), getClass);
+router.put('/:id', authorizeRoles("admin"), updateClass);
+router.delete('/:id', authorizeRoles("admin"), deleteClass);
 router
-  .route("/:id/students")
-  .post(authorizeRoles("teacher", "admin"), addStudentToClass);
+  .route("/:classId/students/:studentId")
+  .patch(authorizeRoles("teacher", "admin"), addStudentToClass);
 
 router
   .route("/:id/students/:studentId")

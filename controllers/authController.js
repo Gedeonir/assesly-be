@@ -45,10 +45,16 @@ exports.registerUser = asyncHandler(async (req, res) => {
     throw new Error("A user with this email already exists");
   }
 
-  const user = await User.create({ name, email, password, role, gender, profile });
+  const user = await User.create({
+    name,
+    email,
+    password,
+    role,
+    gender,
+    profile,
+  });
 
   if (role === "student") {
-
     await Student.create({
       user: user._id,
       className: classId,
@@ -64,7 +70,9 @@ exports.registerUser = asyncHandler(async (req, res) => {
     });
   }
 
-  const fullUser = await User.findById(user._id).populate("studentData teacherData");
+  const fullUser = await User.findById(user._id).populate(
+    "studentData teacherData",
+  );
 
   res.status(201).json({
     success: true,
@@ -84,26 +92,30 @@ exports.loginUser = asyncHandler(async (req, res) => {
 
     if (user && (await user.matchPassword(password))) {
       res.json({
+        success: true,
+        user: user,
         token: generateToken(user._id),
       });
     } else {
       res.status(401).json({ message: "Invalid email or password" });
     }
   } catch (error) {
+    console.log(error);
+    
     res.status(500).json({ message: "Server error" });
   }
 });
-
-
 
 // @desc    Get current logged-in user's profile
 // @route   GET /api/auth/me
 // @access  Private
 exports.getMe = asyncHandler(async (req, res) => {
-  const user = await User.findById(req.user._id).populate({
-    path: "studentData",
-    populate: { path: "className", select: "name" },
-  }).populate("teacherData");
+  const user = await User.findById(req.user._id)
+    .populate({
+      path: "studentData",
+      populate: { path: "className", select: "name" },
+    })
+    .populate("teacherData");
 
   res.json({ success: true, user });
 });
@@ -125,4 +137,3 @@ exports.updateMe = asyncHandler(async (req, res) => {
 
   res.json({ success: true, user });
 });
-

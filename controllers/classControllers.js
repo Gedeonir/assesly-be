@@ -5,7 +5,7 @@ const Student = require("../models/Student");
 // Create a new class
 exports.createClass = asyncHandler(async (req, res) => {
   try {
-    const classData = await Class.findOne({ className: req.body.className });
+    const classData = await Class.findOne({ name: req.body.name });
     if (classData) {
       return res.status(400).json({ message: "Class already exists" });
     }
@@ -33,7 +33,17 @@ exports.getClasses = asyncHandler(async (req, res) => {
 // Get a single class by ID
 exports.getClass = asyncHandler(async (req, res) => {
   try {
-    const classData = await Class.findById(req.params.id);
+    const classData = await Class.findById(req.params.id).populate({
+      path: "students",
+      populate: [
+        {
+          path: "user",
+        },
+        {
+          path: "className",
+        },
+      ],
+    });
     if (!classData) return res.status(404).json({ message: "Class not found" });
     res.json(classData);
   } catch (error) {
@@ -69,20 +79,30 @@ exports.deleteClass = asyncHandler(async (req, res) => {
 // @route   POST /api/classes/:id/students
 // @access  Private (teacher, admin)
 exports.addStudentToClass = asyncHandler(async (req, res) => {
-  const userID = req.params.userid;
-  const { className } = req.body;
+  const studentID = req.params.studentId;
+  const classId = req.params.classId;
   try {
-    const studentExist = await Student.findOne({ user: userID });
-    if (!studentExist) {
+        const studentData = await Student.findByIdAndUpdate(studentID, {className:classId}, {
+      new: true,
+    });
+    if (!studentData) {
       return res.json({
         message:
           "Student record not found. Please ensure the user is registered as a student.",
       });
     }
 
-    studentExist.className = className;
+    const classExist=await Class.findById(classId);
 
-    await studentExist.save();
+    if(!classExist){
+       return res.json({
+        message:
+          "Class record not found. Please ensure the class is registered.",
+      });
+    }
+
+    classExist.students?.push(studentData._id)
+    await classExist.save();
     return res.json({ message: "Class assigned successfully" });
   } catch (error) {
     console.log(error);
