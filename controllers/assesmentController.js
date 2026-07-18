@@ -1,7 +1,9 @@
 const Assessment = require("../models/Assessment");
+const Submission = require("../models/Submission");
+const asyncHandler = require("express-async-handler");
 
 // Create a new assessment
-exports.createAssessment = async (req, res) => {
+exports.createAssessment = asyncHandler(async (req, res) => {
   if (!req.body.title || !req.body.class || !req.body.totalMarks || !req.body.duration) {
     return res.status(400).json({ message: "Title, class, total marks, and duration are required" });
   }
@@ -19,22 +21,22 @@ exports.createAssessment = async (req, res) => {
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
-};
+});
 
 // Get all assessments (for teacher)
-exports.getAssessments = async (req, res) => {
+exports.getAssessments = asyncHandler(async (req, res) => {
   try {
     const assessments = await Assessment.find({ teacher: req.user._id }).populate("class");
     res.json(assessments);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
-};
+});
 
 
 
 // Get a single assessment by ID
-exports.getAssessment = async (req, res) => {
+exports.getAssessment = asyncHandler(async (req, res) => {
   try {
     const assessment = await Assessment.findById(req.params.id)
     .populate("class");
@@ -43,10 +45,10 @@ exports.getAssessment = async (req, res) => {
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
-};
+});
 
 // Update assessment
-exports.updateAssessment = async (req, res) => {
+exports.updateAssessment = asyncHandler(async (req, res) => {
   try {
     const assessment = await Assessment.findByIdAndUpdate(
       req.params.id,
@@ -58,4 +60,29 @@ exports.updateAssessment = async (req, res) => {
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
-};
+} );
+
+// @desc    Delete an assessment
+// @route   DELETE /api/assessments/:id
+// @access  Private (owning teacher, admin)
+exports.deleteAssessment = asyncHandler(async (req, res) => {
+  const assessment = await Assessment.findById(req.params.id);
+
+  if (!assessment) {
+    res.status(404);
+    throw new Error("Assessment not found");
+  }
+
+  if (
+    req.user.role === "teacher" &&
+    assessment.teacher.toString() !== req.user._id.toString()
+  ) {
+    res.status(403);
+    throw new Error("Not authorized to delete this assessment");
+  }
+
+  await Submission.deleteMany({ assessment: assessment._id });
+  await assessment.deleteOne();
+
+  res.json({ success: true, message: "Assessment deleted" });
+});

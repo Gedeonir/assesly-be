@@ -7,9 +7,11 @@ const {
 } = require("../controllers/studentController");
 const { protect } = require("../middlewares/authenticationMiddleware");
 const { authorizeRoles } = require("../middlewares/roleMiddleware");
+const {registerUser: registerStudent} = require("../controllers/authController");
 
 router.use(protect);
 
+router.post("/", authorizeRoles("teacher", "admin"), registerStudent);
 router.get("/", authorizeRoles("teacher", "admin"), getStudents);
 router.get("/:id", getStudentById);
 router.put("/:id/attendance", authorizeRoles("teacher", "admin"), updateAttendance);
