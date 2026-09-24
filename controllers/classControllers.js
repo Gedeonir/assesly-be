@@ -22,12 +22,26 @@ exports.createClass = asyncHandler(async (req, res) => {
 
 // Get all classes
 exports.getClasses = asyncHandler(async (req, res) => {
-  try {
-    const classes = await Class.find();
-    res.json(classes);
-  } catch (error) {
-    res.status(500).json({ message: error.message });
+  let classes = [];
+
+  if (req.user.role === "admin") {
+    classes = await Class.find();
+  } else if (req.user.role === "teacher") {
+    // We'll update this once we see your Teacher schema
+    classes = await Class.find();
+  } else {
+    const student = await Student.findOne({ user: req.user._id });
+
+    if (!student) {
+      return res.status(404).json({ message: "Student not found" });
+    }
+
+    classes = await Class.find({
+      _id: student.className,
+    });
   }
+
+  res.json(classes);
 });
 
 // Get a single class by ID
@@ -82,9 +96,13 @@ exports.addStudentToClass = asyncHandler(async (req, res) => {
   const studentID = req.params.studentId;
   const classId = req.params.classId;
   try {
-        const studentData = await Student.findByIdAndUpdate(studentID, {className:classId}, {
-      new: true,
-    });
+    const studentData = await Student.findByIdAndUpdate(
+      studentID,
+      { className: classId },
+      {
+        new: true,
+      },
+    );
     if (!studentData) {
       return res.json({
         message:
@@ -92,16 +110,16 @@ exports.addStudentToClass = asyncHandler(async (req, res) => {
       });
     }
 
-    const classExist=await Class.findById(classId);
+    const classExist = await Class.findById(classId);
 
-    if(!classExist){
-       return res.json({
+    if (!classExist) {
+      return res.json({
         message:
           "Class record not found. Please ensure the class is registered.",
       });
     }
 
-    classExist.students?.push(studentData._id)
+    classExist.students?.push(studentData._id);
     await classExist.save();
     return res.json({ message: "Class assigned successfully" });
   } catch (error) {

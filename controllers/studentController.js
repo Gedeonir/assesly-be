@@ -1,5 +1,6 @@
 const asyncHandler = require("express-async-handler");
 const Student = require("../models/Student");
+const Assessment = require("../models/Assessment");
 
 // @desc    Get all students (optionally filtered by class)
 // @route   GET /api/students
@@ -68,4 +69,18 @@ const updateAttendance = asyncHandler(async (req, res) => {
   res.json({ success: true, student });
 });
 
-module.exports = { getStudents, getStudentById, updateAttendance };
+// Get all assessments (for student)
+const getMyAssessments = asyncHandler(async (req, res) => {
+  try {
+    const student = await Student.findOne({ user: req.user._id });
+    if (!student) {
+      return res.status(404).json({ message: "Student not found" });
+    }
+    const assessments = await Assessment.find({ class: student.className }).populate("class");
+    res.json(assessments);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
+module.exports = { getStudents, getStudentById, updateAttendance, getMyAssessments };

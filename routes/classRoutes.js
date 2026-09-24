@@ -8,8 +8,8 @@ const {authorizeRoles} = require("../middlewares/roleMiddleware");
 router.use(protect);
 
 router.post('/', authorizeRoles("admin"), createClass);
-router.get('/',authorizeRoles("teacher","admin"),getClasses);
-router.get('/:id',authorizeRoles("teacher","admin"), getClass);
+router.get('/',authorizeRoles("teacher","admin","student"),getClasses);
+router.get('/:id',authorizeRoles("teacher","admin","student"), getClass);
 router.put('/:id', authorizeRoles("admin"), updateClass);
 router.delete('/:id', authorizeRoles("admin"), deleteClass);
 router

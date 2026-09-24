@@ -8,6 +8,10 @@ const classSchema = new mongoose.Schema({
     students:[
         {type: mongoose.Schema.Types.ObjectId,
               ref:"Student",}
+    ],
+    teachers:[
+        {type: mongoose.Schema.Types.ObjectId,
+              ref:"Teacher",}
     ]
 }, { timestamps: true });
 

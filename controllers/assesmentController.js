@@ -33,8 +33,6 @@ exports.getAssessments = asyncHandler(async (req, res) => {
   }
 });
 
-
-
 // Get a single assessment by ID
 exports.getAssessment = asyncHandler(async (req, res) => {
   try {
