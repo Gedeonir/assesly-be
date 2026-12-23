@@ -2,6 +2,13 @@ const Class = require("../models/Class");
 const asyncHandler = require("express-async-handler");
 const Student = require("../models/Student");
 
+
+function generateClassCode() {
+  const prefix = "CL"; // Optional prefix
+  const randomDigits = Math.floor(1000 + Math.random() * 9000); // 4 random digits
+  return `${prefix}${randomDigits}`;
+}
+
 // Create a new class
 exports.createClass = asyncHandler(async (req, res) => {
   try {
@@ -12,6 +19,7 @@ exports.createClass = asyncHandler(async (req, res) => {
 
     const newClass = await Class.create({
       ...req.body,
+      classCode: generateClassCode(),
     });
     res.status(201).json(newClass);
   } catch (error) {

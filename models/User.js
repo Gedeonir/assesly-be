@@ -14,29 +14,38 @@ const userSchema = new mongoose.Schema(
     },
     password: {
       type: String,
-      required: true,
-      select:false
+      required: function () {
+        return this.authProvider === "local";
+      },
+
+      select: false,
+    },
+    googleId: { type: String, unique: true, sparse: true },
+    authProvider: {
+      type: String,
+      enum: ["local", "google"],
+      default: "local",
     },
     role: {
       type: String,
       enum: ["student", "teacher", "admin"],
       required: true,
     },
-    profile:{
-      type:String,
-      default:""
-    },
-    gender:{
+    profile: {
       type: String,
-      enum: ['Male', 'Female']
-    }
+      default: "",
+    },
+    gender: {
+      type: String,
+      enum: ["Male", "Female"],
+    },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 // Hash password before save
-userSchema.pre("save", async function (next) {
-  if (!this.isModified("password") || !this.password) return next();
+userSchema.pre("save", async function () {
+  if (!this.isModified("password") || !this.password) return;
 
   const salt = await bcrypt.genSalt(10);
   this.password = await bcrypt.hash(this.password, salt);

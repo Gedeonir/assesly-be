@@ -11,6 +11,7 @@ const teacherRoutes = require("./routes/teacherRoutes");
 const assessmentRoutes = require("./routes/assesmentRoutes");
 const resultRoutes=require("./routes/resultRoutes");
 const adminRoutes = require("./routes/adminRoutes");
+const aiRoutes = require("./routes/aiRoutes");
 
 
 dotenv.config();
@@ -33,6 +34,7 @@ app.use("/api/assessments", assessmentRoutes);
 app.use("/api/classes", require("./routes/classRoutes"));
 app.use("/api/results", resultRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/ai", aiRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

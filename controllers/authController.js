@@ -1,6 +1,9 @@
 const User = require("../models/User");
 const jwt = require("jsonwebtoken");
 const asyncHandler = require("express-async-handler");
+const { OAuth2Client } = require("google-auth-library");
+const Student = require("../models/Student");
+const Class = require("../models/Class");
 
 // Generate JWT
 const generateToken = (id) => {
@@ -101,7 +104,7 @@ exports.loginUser = asyncHandler(async (req, res) => {
     }
   } catch (error) {
     console.log(error);
-    
+
     res.status(500).json({ message: "Server error" });
   }
 });
@@ -137,3 +140,101 @@ exports.updateMe = asyncHandler(async (req, res) => {
 
   res.json({ success: true, user });
 });
+
+const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+
+exports.googleLogin = async (req, res) => {
+  try {
+    const { credential } = req.body;
+    if (!credential) {
+      return res.status(400).json({ message: "Missing Google credential" });
+    }
+
+    // Verifies signature, expiry, and that the token was issued for YOUR app
+    const ticket = await googleClient.verifyIdToken({
+      idToken: credential,
+      audience: process.env.GOOGLE_CLIENT_ID,
+    });
+    const { sub, email, name, picture, email_verified } = ticket.getPayload();
+
+    if (!email_verified) {
+      return res.status(401).json({ message: "Google email not verified" });
+    }
+
+    let user = await User.findOne({ $or: [{ googleId: sub }, { email }] });
+
+    if (!user) {
+      user = await User.create({
+        name,
+        email,
+        googleId: sub,
+        authProvider: "google",
+        profile: picture || "",
+        role: "student", // never take the role from the client
+      });
+    } else if (!user.googleId) {
+      // Existing email/password account: link it to Google
+      user.googleId = sub;
+      if (!user.profile) user.profile = picture || "";
+      await user.save();
+    }
+
+    const token = jwt.sign(
+      { id: user._id, role: user.role },
+      process.env.JWT_SECRET,
+      { expiresIn: "7d" },
+    );
+
+    // Check whether profile completion is still needed
+    let profileComplete = true;
+    if (user.role === "student") {
+      const studentDoc = await Student.findOne({ user: user._id });
+      profileComplete = !!studentDoc;
+    }
+
+    res.json({
+      token,
+      user: {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        profile: user.profile,
+      },
+      profileComplete,
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(401).json({ message: "Google authentication failed" });
+  }
+};
+
+
+// controllers/studentController.js
+exports.completeStudentProfile = async (req, res) => {
+  try {
+    const { classCode } = req.body;
+    const userId = req.user.id;
+
+    const existing = await Student.findOne({ user: userId });
+    if (existing) {
+      return res.status(400).json({ message: "Profile already completed" });
+    }
+
+    const classData = await Class.findOne({ classCode });
+    if (!classData) {
+      return res.status(404).json({ message: "Class not found" });
+    }
+
+    const student = await Student.create({
+      user: userId,
+      className: classData._id,
+      enrollmentNumber: generateStudentNumber(),
+    });
+
+    res.status(201).json({ student });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Failed to save student profile" });
+  }
+};

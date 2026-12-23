@@ -58,7 +58,7 @@ const updateAttendance = asyncHandler(async (req, res) => {
   const student = await Student.findByIdAndUpdate(
     req.params.id,
     { attendancePercentage },
-    { new: true, runValidators: true }
+    { new: true, runValidators: true },
   );
 
   if (!student) {
@@ -76,11 +76,18 @@ const getMyAssessments = asyncHandler(async (req, res) => {
     if (!student) {
       return res.status(404).json({ message: "Student not found" });
     }
-    const assessments = await Assessment.find({ class: student.className }).populate("class");
+    const assessments = await Assessment.find({
+      class: student.className,
+    }).populate("class");
     res.json(assessments);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
 });
 
-module.exports = { getStudents, getStudentById, updateAttendance, getMyAssessments };
+module.exports = {
+  getStudents,
+  getStudentById,
+  updateAttendance,
+  getMyAssessments,
+};

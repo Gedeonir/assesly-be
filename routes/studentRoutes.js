@@ -1,10 +1,18 @@
 const express = require("express");
 const router = express.Router();
+
+
+
 const {
   getStudents,
   getStudentById,
   updateAttendance,
 } = require("../controllers/studentController");
+
+
+
+
+
 const { protect } = require("../middlewares/authenticationMiddleware");
 const { authorizeRoles } = require("../middlewares/roleMiddleware");
 const {registerUser: registerStudent} = require("../controllers/authController");
